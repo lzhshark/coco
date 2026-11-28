@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1440" data-canvas-height="6900" style="height:6900px;">
+<head>
+<meta charset="UTF-8">
+<title>渐变文本控件 · 产品介绍</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 6900px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", Arial, sans-serif;
+    overflow-x: hidden;
+    transition: background .3s ease, color .3s ease;
+  }
+  main[data-canvas-root] { width: 1440px; height: 6900px; margin: 0 auto; position: relative; background: var(--bg); }
+
+  :root {
+    --cyan: #00C2FF; --pink: #FF2E93; --purple: #B14CFF; --blue: #2EC8FF;
+    --bg: #05060a; --text: #e8ecf4; --text-soft: #dfe7f5;
+    --line: rgba(255,255,255,.08); --card: rgba(255,255,255,.04); --muted: #9aa4b8;
+    --tip-bg: #12151f; --box-bg: #0b0d14; --formula-bg: rgba(0,0,0,.35);
+    --grid-line: rgba(255,255,255,.035);
+  }
+  body.light {
+    --bg: #f4f6fb; --text: #1a2030; --text-soft: #2a3245;
+    --line: rgba(15,23,42,.12); --card: rgba(255,255,255,.72); --muted: #5b6478;
+    --tip-bg: #ffffff; --box-bg: #ffffff; --formula-bg: rgba(15,23,42,.05);
+    --grid-line: rgba(15,23,42,.06);
+  }
+
+  .grid-bg {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+  }
+
+  .wrap { position: relative; z-index: 1; padding: 0 96px; }
+
+  .topbar { position: fixed; top: 20px; right: 24px; z-index: 100; display: flex; gap: 10px; }
+  .tbtn {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer;
+    backdrop-filter: blur(8px); display: inline-flex; align-items: center; gap: 8px;
+    transition: border-color .25s ease, transform .25s ease;
+  }
+  .tbtn:hover { border-color: rgba(0,194,255,.45); transform: translateY(-1px); }
+  .tbtn .ico { font-size: 15px; }
+
+  .grad-text {
+    background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink), var(--cyan));
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    animation: gradFlow 6s ease-in-out infinite alternate;
+  }
+  @keyframes gradFlow { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+
+  @keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .hero { padding: 80px 0 52px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px;
+    border: 1px solid rgba(0,194,255,.35); border-radius: 999px; color: var(--cyan);
+    font-size: 14px; letter-spacing: 2px; background: rgba(0,194,255,.06);
+  }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .hero h1 { font-size: 88px; line-height: 1.14; font-weight: 800; margin: 30px 0 22px; letter-spacing: 2px; text-align: center; }
+  .hero p.sub { font-size: 21px; color: var(--muted); line-height: 1.85; max-width: 1020px; margin: 0 auto; }
+  .chips { display: flex; gap: 18px; margin-top: 30px; flex-wrap: wrap; justify-content: center; }
+  .chip-tip { position: relative; }
+  .chip {
+    position: relative; overflow: hidden;
+    min-width: 132px; padding: 16px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+    text-align: center; transition: border-color .25s ease, transform .25s ease, background .25s ease;
+  }
+  .chip-tip:hover .chip { border-color: rgba(0,194,255,.45); background: rgba(0,194,255,.06); transform: translateY(-2px); }
+  .chip b { display: block; font-size: 30px; color: var(--text); }
+  .chip span { font-size: 14px; color: var(--muted); }
+  .tip {
+    position: absolute; bottom: calc(100% + 14px); left: 50%; width: 228px; z-index: 20;
+    transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none;
+    background: var(--tip-bg); border: 1px solid rgba(0,194,255,.22); border-radius: 14px; padding: 15px 17px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .tip b { display: block; font-size: 14px; color: var(--text); margin-bottom: 6px; }
+  .tip p { font-size: 12.5px; color: var(--muted); line-height: 1.75; }
+  .tip::after {
+    content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 8px solid transparent; border-top-color: var(--tip-bg); border-bottom: none;
+  }
+  .chip-tip:hover .tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  section { padding: 58px 0; scroll-margin-top: 24px; }
+  html { scroll-behavior: smooth; }
+  .sec-head { margin-bottom: 36px; text-align: center; }
+  .sec-tag { color: var(--pink); font-size: 15px; letter-spacing: 4px; font-weight: 600; }
+  .sec-head h2 { font-size: 44px; font-weight: 800; margin-top: 12px; }
+  .sec-head p { color: var(--muted); font-size: 17px; margin: 14px auto 0; max-width: 760px; line-height: 1.8; }
+
+  .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .cards-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  .card {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 22px; background: var(--card);
+    padding: 30px; backdrop-filter: blur(8px);
+    text-decoration: none; color: inherit; display: block; transition: border-color .25s ease, transform .25s ease;
+    text-align: center;
+  }
+  a.card:hover { border-color: rgba(0,194,255,.45); transform: translateY(-4px); }
+  .card::after, .chip::after, .font-item::after {
+    content: ""; position: absolute; top: -60%; left: -60%; width: 50%; height: 220%;
+    transform: rotate(25deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+    transition: left .6s ease; pointer-events: none;
+  }
+  .card:hover::after, .chip:hover::after, .font-item:hover::after { left: 120%; }
+  .card .icon {
+    width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, rgba(0,194,255,.18), rgba(255,46,147,.18));
+    font-size: 24px; margin: 0 auto 20px;
+  }
+  .card h3 { font-size: 22px; margin-bottom: 12px; }
+  .card p { color: var(--muted); font-size: 15px; line-height: 1.8; }
+
+  .preview-box { display: flex; flex-direction: column; gap: 18px; text-align: left; }
+  .preview-stage {
+    border: 1px solid var(--line); border-radius: 18px; background: var(--box-bg);
+    min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; overflow: hidden;
+  }
+  .preview-box h3 { font-size: 21px; }
+  .preview-box p { color: var(--muted); font-size: 15px; line-height: 1.8; }
+  .preview-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preview-tags span {
+    font-size: 12.5px; color: var(--cyan); border: 1px solid rgba(0,194,255,.28);
+    background: rgba(0,194,255,.06); border-radius: 999px; padding: 5px 12px;
+  }
+  .pv-grad {
+    font-size: 32px; font-weight: 800; text-align: center;
+    background-image: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+    background-size: 200% 200%; animation: gradFlow 4s ease-in-out infinite alternate;
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  }
+  .pv-underline {
+    display: inline; background-image: linear-gradient(90deg, var(--cyan), var(--pink));
+    background-repeat: repeat-x; background-position: 0 100%; background-size: 100% 4px; padding-bottom: 3px;
+  }
+  .pv-marquee { width: 100%; overflow: hidden; white-space: nowrap; }
+  .pv-marquee .track { display: inline-flex; animation: mq 8s linear infinite; }
+  .pv-marquee .track span { padding-right: 48px; font-size: 26px; font-weight: 700;
+    background-image: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+  .pv-fonts { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .pv-fonts span { font-size: 24px; }
+
+  .group { margin-bottom: 28px; }
+  .group-title {
+    display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 20px; font-weight: 700; margin-bottom: 18px;
+  }
+  .group-title::before { content: ""; width: 22px; height: 22px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--cyan), var(--pink)); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 16px 18px; border-bottom: 1px solid var(--line); text-align: left; font-size: 15px; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; letter-spacing: 1px; }
+  td.name { color: var(--text); font-weight: 600; white-space: nowrap; }
+  td .type { display: inline-block; padding: 3px 10px; border-radius: 8px; background: rgba(177,76,255,.14); color: #d9b3ff; font-size: 12px; }
+  td.def { color: var(--cyan); font-family: monospace; }
+  td.desc { color: var(--muted); line-height: 1.7; }
+
+  .lab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; justify-content: center; align-items: stretch; }
+  .lab-panel { border: 1px solid var(--line); border-radius: 24px; background: var(--card); padding: 26px; height: 440px; }
+  .lab-panel.center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .lab-panel h3 { font-size: 22px; margin-bottom: 16px; }
+  .formula {
+    font-family: monospace; font-size: 14px; color: var(--text-soft); background: var(--formula-bg);
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px; line-height: 1.75; margin: 14px 0;
+  }
+  .formula em { color: var(--cyan); font-style: normal; }
+  input[type="range"] { width: 100%; accent-color: var(--pink); height: 6px; margin: 12px 0; }
+  .lab-readout { display: flex; gap: 30px; margin-top: 6px; }
+  .lab-readout .num b { font-size: 36px; color: var(--text); }
+  .lab-readout .num span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .presets button {
+    padding: 8px 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05);
+    color: var(--text-soft); border-radius: 12px; cursor: pointer; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body.light .presets button { background: rgba(15,23,42,.05); }
+  .presets button:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .compass-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .compass { position: relative; width: 220px; height: 220px; border-radius: 50%;
+    border: 1px solid var(--line); background: radial-gradient(circle at 50% 50%, rgba(0,194,255,.08), transparent 70%); }
+  .compass .tick { position: absolute; inset: 0; }
+  .needle {
+    position: absolute; left: 50%; top: 50%; width: 6px; height: 86px; margin-left: -3px; margin-top: -86px;
+    background: linear-gradient(180deg, var(--pink), transparent); border-radius: 6px;
+    transform-origin: 50% 100%; transition: transform .25s ease;
+  }
+  .compass .center { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fff; border: 1px solid var(--line); }
+  .compass .dir-label { position: absolute; color: var(--muted); font-size: 13px; }
+  .d-top { top: 10px; left: 50%; transform: translateX(-50%); }
+  .d-right { right: 14px; top: 50%; transform: translateY(-50%); }
+  .d-bottom { bottom: 10px; left: 50%; transform: translateX(-50%); }
+  .d-left { left: 14px; top: 50%; transform: translateY(-50%); }
+
+  .demo-box {
+    border: 1px solid var(--line); border-radius: 22px; background: var(--box-bg); padding: 30px;
+    display: flex; flex-direction: column; align-items: center; gap: 18px; min-height: 220px; justify-content: center;
+  }
+  .demo-text {
+    font-size: 34px; font-weight: 800; line-height: 1.3; text-align: center;
+    background-image: linear-gradient(90deg, var(--cyan), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  }
+  .demo-text.anim { background-size: 200% 200%; animation: gradFlow 4s ease-in-out infinite alternate; }
+  .demo-marquee { width: 100%; overflow: hidden; white-space: nowrap; }
+  .demo-marquee .track { display: inline-flex; animation: mq 8s linear infinite; }
+  .demo-marquee .track span { padding-right: 48px; font-size: 28px; font-weight: 700;
+    background-image: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+  .demo-cap { color: var(--muted); font-size: 14px; }
+
+  .font-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .font-tip { position: relative; }
+  .font-item {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 22px;
+    text-align: center; transition: border-color .25s ease, transform .25s ease, background .25s ease;
+  }
+  .font-tip:hover .font-item { border-color: rgba(0,194,255,.45); background: rgba(0,194,255,.06); transform: translateY(-2px); }
+  .font-item .sample { font-size: 26px; margin-bottom: 8px; }
+  .font-item .name { color: var(--muted); font-size: 14px; }
+  .ftip {
+    position: absolute; bottom: calc(100% + 14px); left: 50%; width: 230px; z-index: 20;
+    transform: translateX(-50%) translateY(10px); opacity: 0; pointer-events: none;
+    background: var(--tip-bg); border: 1px solid rgba(0,194,255,.22); border-radius: 14px; padding: 15px 17px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .ftip b { display: block; font-size: 14px; color: var(--text); margin-bottom: 6px; }
+  .ftip p { font-size: 12.5px; color: var(--muted); line-height: 1.75; }
+  .ftip::after {
+    content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 8px solid transparent; border-top-color: var(--tip-bg); border-bottom: none;
+  }
+  .font-tip:hover .ftip { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @font-face { font-family:"zhanKuKuaiLeTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/zkklt.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"zhanKuWenYiTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/zkwyt.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"zhanKuKuHeiTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/zkht.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"zhanKuXiaoWeiLogo"; src:url("https://kn-cdn.codemao.cn/painter/fonts/zkxwLOGO.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"zhanKuHuangYouTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/zkqkhyt.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"ruiZiZhenYanTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/rzzyt.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"yangRenDongZhuShiTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/yrdszt.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"baoTuXiaoBaiTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/btxb.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"muYaoSuiXinShouXieTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/myrbsx.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"shouShuTi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/sst.woff") format("woff"); font-display:swap; }
+  @font-face { font-family:"keAiDeKeAi"; src:url("https://kn-cdn.codemao.cn/painter/fonts/kadka.woff") format("woff"); font-display:swap; }
+
+  .event-param { display: flex; gap: 18px; flex-wrap: wrap; }
+  .event-param .card { flex: 1; min-width: 220px; }
+  .event-param .card b { font-size: 18px; }
+  .event-param .card p { margin-top: 8px; }
+
+  footer { padding: 70px 0 48px; text-align: center; }
+  footer .big-slogan { font-size: 54px; font-weight: 800; line-height: 1.4; }
+  footer .slogan-list { margin-top: 30px; display: flex; flex-direction: column; gap: 12px; color: var(--muted); font-size: 17px; }
+  footer .foot-line { margin-top: 50px; color: #5b6478; font-size: 14px; letter-spacing: 2px; }
+
+  .hl-grid { row-gap: 56px; }
+
+  .play-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; }
+  .play-card {
+    position: relative; border: 1px solid var(--line); border-radius: 22px; background: var(--card);
+    padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden;
+    transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+  }
+  .play-card:hover { border-color: rgba(0,194,255,.4); transform: translateY(-3px); box-shadow: 0 18px 40px rgba(0,194,255,.1); }
+  .play-card::before, .play-card::after {
+    content: ""; position: absolute; width: 26px; height: 26px; border-color: rgba(0,194,255,.55);
+    border-style: solid; pointer-events: none;
+  }
+  .play-card::before { top: 12px; left: 12px; border-width: 2px 0 0 2px; border-top-left-radius: 8px; }
+  .play-card::after { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; border-bottom-right-radius: 8px; }
+  .play-head { display: flex; align-items: center; gap: 12px; }
+  .play-idx { font-family: monospace; color: var(--cyan); font-size: 13px; letter-spacing: 1px; border: 1px solid rgba(0,194,255,.3); border-radius: 8px; padding: 4px 9px; }
+  .play-head h3 { font-size: 19px; }
+  .play-stage {
+    border: 1px solid var(--line); border-radius: 16px; background: var(--box-bg);
+    min-height: 124px; display: flex; align-items: center; justify-content: center; padding: 18px;
+    overflow: hidden; position: relative;
+  }
+  .play-stage::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(rgba(0,194,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,194,255,.05) 1px, transparent 1px);
+    background-size: 22px 22px; pointer-events: none;
+  }
+  .play-stage > * { position: relative; z-index: 1; }
+  .play-body { display: flex; flex-direction: column; gap: 12px; }
+  .ctl { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; }
+  .ctl label { font-size: 13.5px; color: var(--muted); }
+  .ctl select, .ctl input[type="color"] {
+    background: var(--box-bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 7px 10px; font-size: 13px; width: 100%;
+  }
+  .ctl input[type="color"] { height: 34px; padding: 3px; cursor: pointer; }
+  .ctl .range-row { display: flex; align-items: center; gap: 10px; }
+  .ctl output { font-family: monospace; font-size: 12.5px; color: var(--cyan); min-width: 48px; text-align: right; }
+  .switch {
+    position: relative; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.08); cursor: pointer; transition: background .25s ease; justify-self: start;
+  }
+  body.light .switch:not(.on) { background: rgba(15,23,42,.1); }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .25s ease; }
+  .switch.on { background: linear-gradient(90deg, var(--cyan), var(--purple)); border-color: transparent; }
+  .switch.on::after { transform: translateX(20px); }
+  .two-color { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .pv-marquee { width: 100%; overflow: hidden; white-space: nowrap; }
+  .pv-marquee .track { display: inline-flex; }
+  .pv-marquee.v { white-space: normal; }
+  .pv-marquee.v .track { display: flex; flex-direction: column; }
+  .pv-marquee .track span {
+    font-weight: 700; white-space: nowrap;
+    background-image: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  }
+
+  .dl-module {
+    display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: stretch;
+    border: 1px solid var(--line); border-radius: 26px; background: var(--card); padding: 30px;
+  }
+  .dl-card {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    border: 1px dashed rgba(0,194,255,.35); border-radius: 20px; background: var(--box-bg);
+    text-decoration: none; color: inherit; padding: 34px 24px; transition: border-color .25s ease, transform .25s ease;
+  }
+  .dl-card:hover { border-color: var(--cyan); transform: translateY(-3px); box-shadow: 0 18px 40px rgba(255,46,147,.12); }
+  .dl-icon { animation: floatY 3.2s ease-in-out infinite; }
+  @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .dl-icon {
+    width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; background: linear-gradient(135deg, rgba(0,194,255,.2), rgba(255,46,147,.2));
+    box-shadow: 0 0 24px rgba(0,194,255,.18);
+  }
+  .dl-card b { font-size: 20px; }
+  .dl-card span { color: var(--muted); font-size: 13px; }
+  .dl-notes h3 { font-size: 22px; margin-bottom: 16px; }
+  .dl-notes ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .dl-notes li { color: var(--muted); font-size: 15px; line-height: 1.7; padding-left: 22px; position: relative; }
+  .dl-notes li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
+  .dl-notes li.bug { color: var(--text); font-weight: 600; }
+  .dl-notes li.bug::before { background: var(--pink); }
+
+  @keyframes mqX { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes mqY { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
+  .reveal { opacity: 0; transform: translateY(44px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+  .reveal.d1 { transition-delay: .1s; } .reveal.d2 { transition-delay: .2s; } .reveal.d3 { transition-delay: .3s; }
+</style>
+</head>
+<body>
+<main data-canvas-root>
+  <div class="grid-bg"></div>
+
+  <div class="topbar">
+    <a class="tbtn" href="#sec-download"><span class="ico">⬇</span><span data-i18n="dlBtn">下载</span></a>
+    <button class="tbtn" id="themeBtn"><span class="ico" id="themeIco">🌙</span><span id="themeLabel" data-i18n="dark">深色</span></button>
+    <button class="tbtn" id="langBtn"><span class="ico">🌐</span><span id="langLabel">EN</span></button>
+  </div>
+
+  <div class="wrap hero">
+    <div class="badge reveal" data-i18n="badge">COCO 自定义控件 · GRADIENT TEXT WIDGET</div>
+    <h1 class="reveal d1 grad-text"><span data-i18n="title1">渐变文本控件</span><br><span data-i18n="title2">会流动的文字视觉</span></h1>
+    <p class="sub reveal d2" data-i18n="sub">从双色渐变到动态流动，从四向跑马灯到渐变下划线，一个控件覆盖文字配色、动效、排版与交互回调。所有颜色跟随你选择的渐变起止色，开箱即用，参数全部面板可调。</p>
+    <div class="chips reveal d3">
+      <div class="chip-tip">
+        <div class="chip"><b>30</b><span data-i18n="chip1Label">可调属性</span></div>
+        <div class="tip"><b data-i18n="chip1TipB">30 项面板参数</b><p data-i18n="chip1TipP">覆盖文案、字体、配色、下划线、自动滑动、动态渐变、容器排版与链接事件，全部在右侧属性面板逐项调节，无需写代码。</p></div>
+      </div>
+      <div class="chip-tip">
+        <div class="chip"><b>12</b><span data-i18n="chip2Label">款官方字体</span></div>
+        <div class="tip"><b data-i18n="chip2TipB">12 款内置字体</b><p data-i18n="chip2TipP">默认系统栈外加站酷快乐体、文艺体、酷黑体、黄油体、锐字真言体、手写体等 11 款官方字体；首次选用联网下载一次，之后走本地缓存。</p></div>
+      </div>
+      <div class="chip-tip">
+        <div class="chip"><b>4</b><span data-i18n="chip3Label">滑动方向</span></div>
+        <div class="tip"><b data-i18n="chip3TipB">四向无缝循环</b><p data-i18n="chip3TipP">支持左滑、右滑、上滑、下滑四个方向，两段重复文字无缝衔接；一轮时长 1~30 秒可调，两段间距 0~400 px。</p></div>
+      </div>
+      <div class="chip-tip">
+        <div class="chip"><b>2</b><span data-i18n="chip4Label">渐变流动方向</span></div>
+        <div class="tip"><b data-i18n="chip4TipB">左右 / 上下流动</b><p data-i18n="chip4TipP">动态渐变在文字上往复流动，可选择左右或上下两个流向；一轮 1~20 秒自由调速，颜色跟随所选渐变起止色。</p></div>
+      </div>
+      <div class="chip-tip">
+        <div class="chip"><b>2</b><span data-i18n="chip5Label">渐变下划线颜色</span></div>
+        <div class="tip"><b data-i18n="chip5TipB">起止双色下划线</b><p data-i18n="chip5TipP">下划线开始、结束两色独立设置，默认同为蓝色；多行文字每一行单独绘制一条渐变线，不会漏掉最后一行。</p></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">CORE HIGHLIGHTS</div>
+      <h2 data-i18n="sec1T">核心亮点</h2>
+      <p data-i18n="sec1P">六个能力模块，组成一套完整的渐变文字表达方案。</p>
+    </div>
+    <div class="cards-3 hl-grid">
+      <a class="card reveal" href="#sec-gradient"><div class="icon">🎨</div><h3 data-i18n="hl1T">双色渐变配色</h3><p data-i18n="hl1P">独立选择渐变开始与结束颜色，横向、斜向、竖向自由切换；颜色同时驱动动态渐变与文字底色。</p></a>
+      <a class="card reveal d1" href="#sec-gradient"><div class="icon">🌊</div><h3 data-i18n="hl2T">动态渐变流动</h3><p data-i18n="hl2P">开启后渐变在文字上缓慢往复流动，支持左右、上下两个流向，一轮时长 1~20 秒自由调速。</p></a>
+      <a class="card reveal d2" href="#sec-marquee"><div class="icon">🎢</div><h3 data-i18n="hl3T">四向自动滑动</h3><p data-i18n="hl3P">左滑、右滑、上滑、下滑四个方向无缝循环，一轮 1~30 秒，两段重复文字的间距也可单独调整。</p></a>
+      <a class="card reveal" href="#sec-underline"><div class="icon">✏️</div><h3 data-i18n="hl4T">渐变下划线</h3><p data-i18n="hl4P">下划线起止两色独立设置，默认同为蓝色；多行文字每一行都挂一条渐变线，不会漏掉最后一行。</p></a>
+      <a class="card reveal d1" href="#sec-fonts"><div class="icon">🔤</div><h3 data-i18n="hl5T">字体矩阵</h3><p data-i18n="hl5P">默认字体加 12 款站酷系、锐字系等官方字体，首次选用联网下载一次，之后走本地缓存。</p></a>
+      <a class="card reveal d2" href="#sec-event"><div class="icon">⚡</div><h3 data-i18n="hl6T">交互回调</h3><p data-i18n="hl6P">整段文字可挂统一超链接；被点击时回调当前文字、X 坐标与 Y 坐标，方便对接后续逻辑。</p></a>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">FULL SPEC</div>
+      <h2 data-i18n="sec2T">功能全览 · 每一个属性</h2>
+      <p data-i18n="sec2P">按使用场景分为六组，覆盖文案、配色、下划线、滑动、容器与链接事件。</p>
+    </div>
+
+    <div class="group reveal">
+      <div class="group-title" data-i18n="grp1">文本基础</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_content">文案</td><td><span class="type" data-i18n="typeText">多行文本</span></td><td class="def" data-i18n="defCopy">渐变文本</td><td class="desc" data-i18n="t_contentD">要显示的文字，支持中文、英文、数字，可手动换行。</td></tr>
+          <tr><td class="name" data-i18n="t_font">字体</td><td><span class="type" data-i18n="typeSelect">下拉选择</span></td><td class="def" data-i18n="fontDefault">默认字体</td><td class="desc" data-i18n="t_fontD">内置 12 款官方字体：站酷快乐体、站酷文艺体、站酷酷黑体、站酷小微 logo、站酷庆科黄油体、锐字真言体、杨任东竹石体、包图小白体、沐瑶随心手写体、手书体、可爱的可爱。</td></tr>
+          <tr><td class="name" data-i18n="t_size">字号</td><td><span class="type" data-i18n="typeStepper">数字步进</span></td><td class="def">40 px</td><td class="desc" data-i18n="t_sizeD">单位像素，范围正向取值，上限 600 px；步进器每点一下 ±1。</td></tr>
+          <tr><td class="name" data-i18n="t_bold">粗体</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="on">开启</td><td class="desc" data-i18n="t_boldD">加粗显示；关闭后为常规字重。</td></tr>
+          <tr><td class="name" data-i18n="t_italic">斜体</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="off">关闭</td><td class="desc" data-i18n="t_italicD">文字倾斜；部分字体没有斜体字形时由浏览器合成伪斜体。</td></tr>
+          <tr><td class="name" data-i18n="t_alignH">水平对齐</td><td><span class="type" data-i18n="typeSelect">下拉选择</span></td><td class="def" data-i18n="center">居中</td><td class="desc" data-i18n="t_alignHD">居左 / 居中 / 居右。</td></tr>
+          <tr><td class="name" data-i18n="t_alignV">垂直对齐</td><td><span class="type" data-i18n="typeSelect">下拉选择</span></td><td class="def" data-i18n="center">居中</td><td class="desc" data-i18n="t_alignVD">居上 / 居中 / 居下。</td></tr>
+          <tr><td class="name" data-i18n="t_opacity">不透明度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def">100</td><td class="desc" data-i18n="t_opacityD">0~100，100 为完全不透明，0 为完全透明。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="group reveal" id="sec-gradient">
+      <div class="group-title" data-i18n="grp2">渐变配色</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_start">渐变开始颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def">#00C2FF</td><td class="desc" data-i18n="t_startD">渐变起点（左侧 / 上方）颜色；动态渐变也使用这一组颜色。</td></tr>
+          <tr><td class="name" data-i18n="t_end">渐变结束颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def">#FF2E93</td><td class="desc" data-i18n="t_endD">渐变终点（右侧 / 下方）颜色；动态渐变也使用这一组颜色。</td></tr>
+          <tr><td class="name" data-i18n="t_angle">渐变方向</td><td><span class="type" data-i18n="typeSlider">滑杆</span></td><td class="def" data-i18n="defH">1（横向）</td><td class="desc" data-i18n="t_angleD">归一化档位，换算为 CSS 角度 90°~180°；详见下方「方向换算实验室」。</td></tr>
+          <tr><td class="name" data-i18n="t_anim">动态渐变</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="off">关闭</td><td class="desc" data-i18n="t_animD">开启后渐变颜色在文字上缓慢流动，颜色取自渐变开始 / 结束颜色。</td></tr>
+          <tr><td class="name" data-i18n="t_mdir">渐变流动方向</td><td><span class="type" data-i18n="typeSelect">下拉选择</span></td><td class="def" data-i18n="flowH">左右流动</td><td class="desc" data-i18n="t_mdirD">左右流动或上下流动；动态渐变关闭时不生效。</td></tr>
+          <tr><td class="name" data-i18n="t_mdur">渐变流动时长</td><td><span class="type" data-i18n="typeSlider">滑杆</span></td><td class="def" data-i18n="defDur4">4 秒</td><td class="desc" data-i18n="t_mdurD">渐变往复一轮所用秒数；数值越小流动越快。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="group reveal" id="sec-underline">
+      <div class="group-title" data-i18n="grp3">渐变下划线</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_uon">下划线</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="off">关闭</td><td class="desc" data-i18n="t_uonD">开启后给整段文字加渐变下划线。</td></tr>
+          <tr><td class="name" data-i18n="t_ustart">下划线开始颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def">#00C2FF</td><td class="desc" data-i18n="t_ustartD">下划线左端颜色；与结束颜色相同即为纯色下划线。</td></tr>
+          <tr><td class="name" data-i18n="t_uend">下划线结束颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def">#00C2FF</td><td class="desc" data-i18n="t_uendD">下划线右端颜色；多行文字每一行单独绘制一条。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="group reveal" id="sec-marquee">
+      <div class="group-title" data-i18n="grp4">文字自动滑动</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_mqon">文字自动滑动</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="off">关闭</td><td class="desc" data-i18n="t_mqonD">开启后文字按所选方向自动循环滑动。</td></tr>
+          <tr><td class="name" data-i18n="t_mqdir">滑动方向</td><td><span class="type" data-i18n="typeSelect">下拉选择</span></td><td class="def" data-i18n="left">左滑</td><td class="desc" data-i18n="t_mqdirD">左滑 / 右滑 / 上滑 / 下滑，共四档。</td></tr>
+          <tr><td class="name" data-i18n="t_mqdur">滑动一轮时长</td><td><span class="type" data-i18n="typeSlider">滑杆</span></td><td class="def" data-i18n="defDur8">8 秒</td><td class="desc" data-i18n="t_mqdurD">文字完整滑完一轮所用秒数；数值越小滑得越快。</td></tr>
+          <tr><td class="name" data-i18n="t_mqgap">两段间距</td><td><span class="type" data-i18n="typeStepper">数字步进</span></td><td class="def">40 px</td><td class="desc" data-i18n="t_mqgapD">相邻两段重复文字之间的留白距离，范围 0~400 px。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="group reveal">
+      <div class="group-title" data-i18n="grp5">容器与排版</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_w">宽度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def">240 px</td><td class="desc" data-i18n="t_wD">控件逻辑宽度。</td></tr>
+          <tr><td class="name" data-i18n="t_h">高度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def">60 px</td><td class="desc" data-i18n="t_hD">控件逻辑高度。</td></tr>
+          <tr><td class="name" data-i18n="t_bg">背景颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def" data-i18n="transparent">透明</td><td class="desc" data-i18n="t_bgD">默认无底色；选色后出现背景块。</td></tr>
+          <tr><td class="name" data-i18n="t_radius">背景圆角</td><td><span class="type" data-i18n="typeStepper">数字步进</span></td><td class="def">0 px</td><td class="desc" data-i18n="t_radiusD">0 为直角，数值越大越圆，范围 0~400 px。</td></tr>
+          <tr><td class="name" data-i18n="t_clip">溢出隐藏</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="on">开启</td><td class="desc" data-i18n="t_clipD">文字超出宽高时裁掉；关闭则允许溢出显示。自动滑动开启时视口强制裁剪。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="group reveal">
+      <div class="group-title" data-i18n="grp6">链接与事件</div>
+      <table>
+        <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
+        <tbody>
+          <tr><td class="name" data-i18n="t_link">超链接</td><td><span class="type" data-i18n="typeSwitch">开关</span></td><td class="def" data-i18n="off">关闭</td><td class="desc" data-i18n="t_linkD">开启后整段文字点击跳转；只支持整段统一链接，不支持局部文字。</td></tr>
+          <tr><td class="name" data-i18n="t_url">网址</td><td><span class="type" data-i18n="typeInput">文本输入</span></td><td class="def">https://coco.codemao.cn/</td><td class="desc" data-i18n="t_urlD">目标地址，需以 http:// 或 https:// 开头；留空或无前缀时不生成链接。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">ANGLE LAB</div>
+      <h2 data-i18n="labT">渐变方向 · 档位与角度换算</h2>
+      <p data-i18n="labP">面板滑杆使用 1~100 的归一化档位，底层对应 CSS linear-gradient 的角度制（0°~360° 整圆）。控件把档位映射到 90°（横向）到 180°（竖向）这一常用区间。拖动滑杆实时查看换算结果。</p>
+    </div>
+    <div class="lab">
+      <div class="lab-panel reveal">
+        <h3 data-i18n="formulaT">换算公式</h3>
+        <div class="formula">
+          角度(deg) = <em>90</em> + (档位 − 1) / 99 × <em>90</em><br>
+          <span data-i18n="f1">档位 1 → 90°　横向（左 → 右）</span><br>
+          <span data-i18n="f2">档位 50 → 135°　斜向（左上 → 右下）</span><br>
+          <span data-i18n="f3">档位 100 → 180°　竖向（上 → 下）</span>
+        </div>
+        <input type="range" id="angleRange" min="1" max="100" value="50">
+        <div class="lab-readout">
+          <div class="num"><b id="degVal">135°</b><span data-i18n="cssAngle">CSS 角度</span></div>
+          <div class="num"><b id="levelVal">50</b><span data-i18n="level">滑杆档位（1~100）</span></div>
+        </div>
+        <div class="presets">
+          <button data-v="1" data-i18n="p1">1 · 90° 横向</button>
+          <button data-v="25" data-i18n="p2">25 · 112°</button>
+          <button data-v="50" data-i18n="p3">50 · 135°</button>
+          <button data-v="75" data-i18n="p4">75 · 157°</button>
+          <button data-v="100" data-i18n="p5">100 · 180° 竖向</button>
+        </div>
+      </div>
+      <div class="lab-panel compass-wrap reveal d1">
+        <div class="compass" id="compass">
+          <div class="tick"></div>
+          <div class="dir-label d-top">0° <span data-i18n="cUp">上</span></div>
+          <div class="dir-label d-right">90° <span data-i18n="cRight">右</span></div>
+          <div class="dir-label d-bottom">180° <span data-i18n="cDown">下</span></div>
+          <div class="dir-label d-left">270° <span data-i18n="cLeft">左</span></div>
+          <div class="needle" id="needle"></div>
+          <div class="center"></div>
+        </div>
+        <div class="demo-cap" id="compassDesc">135° · 左上向右下的斜向渐变</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="sec-fonts">
+    <div class="sec-head reveal">
+      <div class="sec-tag">FONT MATRIX</div>
+      <h2 data-i18n="fontT">12 款官方字体清单</h2>
+      <p data-i18n="fontP">除默认字体外，以下字体均由控件内置下拉选择，首次选用时下载字体文件，之后走缓存。</p>
+    </div>
+    <div class="font-grid reveal">
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'PingFang SC','Microsoft YaHei',Arial,sans-serif" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn1">默认字体（系统栈）</div></div>
+        <div class="ftip"><b data-i18n="fn1">默认字体（系统栈）</b><p data-i18n="fd1">跟随设备原生字体，安卓、苹果各走系统字重，免下载、零加载，是最稳妥的默认选择。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'zhanKuKuaiLeTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn2">站酷快乐体</div></div>
+        <div class="ftip"><b data-i18n="fn2">站酷快乐体</b><p data-i18n="fd2">圆润活泼的快乐手写字形，笔画饱满有笑意，适合标题、活动页与少儿向内容。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'zhanKuWenYiTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn3">站酷文艺体</div></div>
+        <div class="ftip"><b data-i18n="fn3">站酷文艺体</b><p data-i18n="fd3">细长秀气的文艺风格，行距舒展，适合抒情文案、短句与杂志感排版。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'zhanKuKuHeiTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn4">站酷酷黑体</div></div>
+        <div class="ftip"><b data-i18n="fn4">站酷酷黑体</b><p data-i18n="fd4">粗黑稳重、辨识度高，适合强调重点与大标题，远距离看也清晰。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'zhanKuXiaoWeiLogo'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn5">站酷小微 logo</div></div>
+        <div class="ftip"><b data-i18n="fn5">站酷小微 logo</b><p data-i18n="fd5">带标识感的小徽标字形，造型紧凑，适合短词点缀与小标签。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'zhanKuHuangYouTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn6">站酷庆科黄油体</div></div>
+        <div class="ftip"><b data-i18n="fn6">站酷庆科黄油体</b><p data-i18n="fd6">敦厚圆润的黄油质感，亲和可爱，适合休闲、美食与萌系场景。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'ruiZiZhenYanTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn7">锐字真言体</div></div>
+        <div class="ftip"><b data-i18n="fn7">锐字真言体</b><p data-i18n="fd7">刚劲有棱角的力量字形，适合口号、宣言与强态度标题。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'yangRenDongZhuShiTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn8">杨任东竹石体</div></div>
+        <div class="ftip"><b data-i18n="fn8">杨任东竹石体</b><p data-i18n="fd8">清瘦有风骨的楷意书法，适合国风、人文与安静气质的内容。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'baoTuXiaoBaiTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn9">包图小白体</div></div>
+        <div class="ftip"><b data-i18n="fn9">包图小白体</b><p data-i18n="fd9">干净简洁的小白字形，百搭不挑场景，适合正文与小字说明。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'muYaoSuiXinShouXieTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn10">沐瑶随心手写体</div></div>
+        <div class="ftip"><b data-i18n="fn10">沐瑶随心手写体</b><p data-i18n="fd10">自然随性的日常手写笔迹，适合日记、便签与温情向排版。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'shouShuTi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn11">手书体</div></div>
+        <div class="ftip"><b data-i18n="fn11">手书体</b><p data-i18n="fd11">毛笔手书风格，笔锋明显，适合国风标题、落款与印章感点缀。</p></div>
+      </div>
+      <div class="font-tip">
+        <div class="font-item"><div class="sample" style="font-family:'keAiDeKeAi'" data-i18n="pvSample">渐变文本</div><div class="name" data-i18n="fn12">可爱的可爱</div></div>
+        <div class="ftip"><b data-i18n="fn12">可爱的可爱</b><p data-i18n="fd12">圆萌卡通字形，笔画软乎乎，适合贴纸、儿童与萌系界面。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="sec-event">
+    <div class="sec-head reveal">
+      <div class="sec-tag">EVENT CALLBACK</div>
+      <h2 data-i18n="evT">被点击 · 回调参数</h2>
+      <p data-i18n="evP">文字被点击时抛出一个事件，携带以下三个参数，可在积木逻辑中直接取用。</p>
+    </div>
+    <div class="event-param reveal">
+      <div class="card"><b data-i18n="ev1T">当前文字</b><p data-i18n="ev1P">类型：字符串。点击瞬间控件内显示的完整文案。</p></div>
+      <div class="card"><b data-i18n="ev2T">X 坐标</b><p data-i18n="ev2P">类型：数字。相对控件逻辑宽度的横坐标，越界自动夹取到 0 ~ 宽度。</p></div>
+      <div class="card"><b data-i18n="ev3T">Y 坐标</b><p data-i18n="ev3P">类型：数字。相对控件逻辑高度的纵坐标，越界自动夹取到 0 ~ 高度。</p></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="sec-preview">
+    <div class="sec-head reveal">
+      <div class="sec-tag">SANDBOX PLAYGROUND</div>
+      <h2 data-i18n="pvSecT">互动预览 · 像属性面板一样实时调节</h2>
+      <p data-i18n="pvSecP">三组面板覆盖字体排版、渐变配色、滑动与链接，拖动、选择、开关都会即时反映在预览区。</p>
+    </div>
+    <div class="play-grid">
+      <div class="play-card reveal">
+        <div class="play-head"><span class="play-idx">01</span><h3 data-i18n="pvAT">文字排版</h3></div>
+        <div class="play-stage"><span id="pvTextA" data-i18n="pvSample">渐变文本</span></div>
+        <div class="play-body">
+          <div class="ctl"><label data-i18n="t_font">字体</label>
+            <select id="pvFont">
+              <option value="" data-i18n="fontDefault">默认字体</option>
+              <option value="zhanKuKuaiLeTi">站酷快乐体</option>
+              <option value="zhanKuWenYiTi">站酷文艺体</option>
+              <option value="zhanKuKuHeiTi">站酷酷黑体</option>
+              <option value="zhanKuXiaoWeiLogo">站酷小微 logo</option>
+              <option value="zhanKuHuangYouTi">站酷庆科黄油体</option>
+              <option value="ruiZiZhenYanTi">锐字真言体</option>
+              <option value="yangRenDongZhuShiTi">杨任东竹石体</option>
+              <option value="baoTuXiaoBaiTi">包图小白体</option>
+              <option value="muYaoSuiXinShouXieTi">沐瑶随心手写体</option>
+              <option value="shouShuTi">手书体</option>
+              <option value="keAiDeKeAi">可爱的可爱</option>
+            </select>
+          </div>
+          <div class="ctl"><label data-i18n="t_size">字号</label>
+            <div class="range-row"><input type="range" id="pvSize" min="20" max="120" value="40"><output id="pvSizeOut">40</output></div>
+          </div>
+          <div class="ctl"><label data-i18n="t_bold">粗体</label><button class="switch on" id="pvBold" aria-label="bold"></button></div>
+          <div class="ctl"><label data-i18n="t_italic">斜体</label><button class="switch" id="pvItalic" aria-label="italic"></button></div>
+          <div class="ctl"><label data-i18n="t_alignH">水平对齐</label>
+            <select id="pvAlignH">
+              <option value="left" data-i18n="alignL">居左</option>
+              <option value="center" selected data-i18n="center">居中</option>
+              <option value="right" data-i18n="alignR">居右</option>
+            </select>
+          </div>
+          <div class="ctl"><label data-i18n="t_opacity">不透明度</label>
+            <div class="range-row"><input type="range" id="pvOpacity" min="20" max="100" value="100"><output id="pvOpacityOut">100</output></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-card reveal d1">
+        <div class="play-head"><span class="play-idx">02</span><h3 data-i18n="pvBT">渐变与下划线</h3></div>
+        <div class="play-stage"><span id="pvTextB"><span id="pvTextBInner" data-i18n="pvSample">渐变文本</span></span></div>
+        <div class="play-body">
+          <div class="ctl"><label data-i18n="t_start">渐变开始颜色</label>
+            <div class="two-color"><input type="color" id="pvC1" value="#00C2FF"><input type="color" id="pvC2" value="#FF2E93"></div>
+          </div>
+          <div class="ctl"><label data-i18n="t_angle">渐变方向</label>
+            <div class="range-row"><input type="range" id="pvAngle" min="1" max="100" value="50"><output id="pvAngleOut">50</output></div>
+          </div>
+          <div class="ctl"><label data-i18n="t_anim">动态渐变</label><button class="switch" id="pvAnim" aria-label="animated"></button></div>
+          <div class="ctl"><label data-i18n="t_mdir">渐变流动方向</label>
+            <select id="pvFlow">
+              <option value="h" data-i18n="flowH">左右流动</option>
+              <option value="v" data-i18n="flowV">上下流动</option>
+            </select>
+          </div>
+          <div class="ctl"><label data-i18n="t_uon">下划线</label><button class="switch" id="pvUnder" aria-label="underline"></button></div>
+          <div class="ctl"><label data-i18n="pvUC">下划线颜色</label>
+            <div class="two-color"><input type="color" id="pvUC1" value="#00C2FF"><input type="color" id="pvUC2" value="#00C2FF"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-card reveal d2">
+        <div class="play-head"><span class="play-idx">03</span><h3 data-i18n="pvCT">滑动与链接</h3></div>
+        <div class="play-stage" id="pvStageC">
+          <div class="pv-marquee" id="pvMarquee">
+            <div class="track" id="pvTrack">
+              <span data-i18n="pvSample">渐变文本</span><span data-i18n="pvSample">渐变文本</span>
+            </div>
+          </div>
+          <span id="pvStaticC" data-i18n="pvSample">渐变文本</span>
+        </div>
+        <div class="play-body">
+          <div class="ctl"><label data-i18n="t_mqon">文字自动滑动</label><button class="switch" id="pvMq" aria-label="marquee"></button></div>
+          <div class="ctl"><label data-i18n="t_mqdir">滑动方向</label>
+            <select id="pvMqDir">
+              <option value="left" data-i18n="left">左滑</option>
+              <option value="right" data-i18n="dirRight">右滑</option>
+              <option value="up" data-i18n="dirUp">上滑</option>
+              <option value="down" data-i18n="dirDown">下滑</option>
+            </select>
+          </div>
+          <div class="ctl"><label data-i18n="t_mqdur">滑动一轮时长</label>
+            <div class="range-row"><input type="range" id="pvMqDur" min="1" max="30" value="8"><output id="pvMqDurOut">8</output></div>
+          </div>
+          <div class="ctl"><label data-i18n="t_mqgap">两段间距</label>
+            <div class="range-row"><input type="range" id="pvMqGap" min="0" max="400" value="40"><output id="pvMqGapOut">40</output></div>
+          </div>
+          <div class="ctl"><label data-i18n="t_link">超链接</label><button class="switch" id="pvLink" aria-label="link"></button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="sec-download">
+    <div class="sec-head reveal">
+      <div class="sec-tag">DOWNLOAD & RELEASE</div>
+      <h2 data-i18n="dlSecT">下载与更新</h2>
+      <p data-i18n="dlSecP">最新版本控件源码与本次更新说明。</p>
+    </div>
+    <div class="dl-module reveal">
+      <a class="dl-card" href="渐变文本控件v47.jsx" download>
+        <div class="dl-icon">⬇</div>
+        <b data-i18n="dlName">渐变文本控件v47</b>
+        <span data-i18n="dlSub">JSX 控件源码 · 同目录下载</span>
+      </a>
+      <div class="dl-notes">
+        <h3 data-i18n="dlT">本次更新</h3>
+        <ul>
+          <li data-i18n="dl1">新增动态渐变左右 / 上下流向，时长 1~20 秒可调</li>
+          <li data-i18n="dl2">字体库扩充至 12 款官方字体，首次选用后走本地缓存</li>
+          <li data-i18n="dl3">四向无缝跑马灯，两段间距 0~400 px 独立可调</li>
+          <li data-i18n="dl4">渐变下划线起止双色独立设置，多行逐行绘制</li>
+          <li data-i18n="dl5">点击回调携带当前文字与 X、Y 坐标</li>
+          <li class="bug" data-i18n="dlBug">修复已知bug</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="wrap">
+    <div class="big-slogan reveal"><span class="grad-text" data-i18n="footS1">让文字，不止于文字</span></div>
+    <div class="slogan-list reveal d1">
+      <span data-i18n="footL1">渐变是底色，流动是节奏，滑动是方向。</span>
+      <span data-i18n="footL2">每一行都可以有自己的颜色，也有自己的速度。</span>
+      <span data-i18n="footL3">配色、动效、排版、交互，一个控件全部就位。</span>
+    </div>
+    <div class="foot-line reveal d2">GRADIENT TEXT WIDGET · V47 · COCO CUSTOM WIDGET</div>
+  </footer>
+</main>
+
+<script>
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+  var I18N = {
+    zh: {
+      badge: 'COCO 自定义控件 · GRADIENT TEXT WIDGET',
+      title1: '渐变文本控件', title2: '会流动的文字视觉',
+      sub: '从双色渐变到动态流动，从四向跑马灯到渐变下划线，一个控件覆盖文字配色、动效、排版与交互回调。所有颜色跟随你选择的渐变起止色，开箱即用，参数全部面板可调。',
+      chip1Label: '可调属性', chip1TipB: '30 项面板参数', chip1TipP: '覆盖文案、字体、配色、下划线、自动滑动、动态渐变、容器排版与链接事件，全部在右侧属性面板逐项调节，无需写代码。',
+      chip2Label: '款官方字体', chip2TipB: '12 款内置字体', chip2TipP: '默认系统栈外加站酷快乐体、文艺体、酷黑体、黄油体、锐字真言体、手写体等 11 款官方字体；首次选用联网下载一次，之后走本地缓存。',
+      chip3Label: '滑动方向', chip3TipB: '四向无缝循环', chip3TipP: '支持左滑、右滑、上滑、下滑四个方向，两段重复文字无缝衔接；一轮时长 1~30 秒可调，两段间距 0~400 px。',
+      chip4Label: '渐变流动方向', chip4TipB: '左右 / 上下流动', chip4TipP: '动态渐变在文字上往复流动，可选择左右或上下两个流向；一轮 1~20 秒自由调速，颜色跟随所选渐变起止色。',
+      chip5Label: '渐变下划线颜色', chip5TipB: '起止双色下划线', chip5TipP: '下划线开始、结束两色独立设置，默认同为蓝色；多行文字每一行单独绘制一条渐变线，不会漏掉最后一行。',
+      sec1T: '核心亮点', sec1P: '六个能力模块，组成一套完整的渐变文字表达方案。',
+      hl1T: '双色渐变配色', hl1P: '独立选择渐变开始与结束颜色，横向、斜向、竖向自由切换；颜色同时驱动动态渐变与文字底色。',
+      hl2T: '动态渐变流动', hl2P: '开启后渐变在文字上缓慢往复流动，支持左右、上下两个流向，一轮时长 1~20 秒自由调速。',
+      hl3T: '四向自动滑动', hl3P: '左滑、右滑、上滑、下滑四个方向无缝循环，一轮 1~30 秒，两段重复文字的间距也可单独调整。',
+      hl4T: '渐变下划线', hl4P: '下划线起止两色独立设置，默认同为蓝色；多行文字每一行都挂一条渐变线，不会漏掉最后一行。',
+      hl5T: '字体矩阵', hl5P: '默认字体加 12 款站酷系、锐字系等官方字体，首次选用联网下载一次，之后走本地缓存。',
+      hl6T: '交互回调', hl6P: '整段文字可挂统一超链接；被点击时回调当前文字、X 坐标与 Y 坐标，方便对接后续逻辑。',
+      sec2T: '功能全览 · 每一个属性', sec2P: '按使用场景分为六组，覆盖文案、配色、下划线、滑动、容器与链接事件。',
+      grp1: '文本基础', grp2: '渐变配色', grp3: '渐变下划线', grp4: '文字自动滑动', grp5: '容器与排版', grp6: '链接与事件',
+      thProp: '属性', thType: '类型', thDef: '默认值', thDesc: '说明',
+      t_content: '文案', t_contentD: '要显示的文字，支持中文、英文、数字，可手动换行。',
+      t_font: '字体', t_fontD: '内置 12 款官方字体：站酷快乐体、站酷文艺体、站酷酷黑体、站酷小微 logo、站酷庆科黄油体、锐字真言体、杨任东竹石体、包图小白体、沐瑶随心手写体、手书体、可爱的可爱。',
+      t_size: '字号', t_sizeD: '单位像素，范围正向取值，上限 600 px；步进器每点一下 ±1。',
+      t_bold: '粗体', t_boldD: '加粗显示；关闭后为常规字重。', t_italic: '斜体', t_italicD: '文字倾斜；部分字体没有斜体字形时由浏览器合成伪斜体。',
+      t_alignH: '水平对齐', t_alignHD: '居左 / 居中 / 居右。', t_alignV: '垂直对齐', t_alignVD: '居上 / 居中 / 居下。',
+      t_opacity: '不透明度', t_opacityD: '0~100，100 为完全不透明，0 为完全透明。',
+      t_start: '渐变开始颜色', t_startD: '渐变起点（左侧 / 上方）颜色；动态渐变也使用这一组颜色。',
+      t_end: '渐变结束颜色', t_endD: '渐变终点（右侧 / 下方）颜色；动态渐变也使用这一组颜色。',
+      t_angle: '渐变方向', t_angleD: '归一化档位，换算为 CSS 角度 90°~180°；详见下方「方向换算实验室」。',
+      t_anim: '动态渐变', t_animD: '开启后渐变颜色在文字上缓慢流动，颜色取自渐变开始 / 结束颜色。',
+      t_mdir: '渐变流动方向', t_mdirD: '左右流动或上下流动；动态渐变关闭时不生效。',
+      t_mdur: '渐变流动时长', t_mdurD: '渐变往复一轮所用秒数；数值越小流动越快。',
+      t_uon: '下划线', t_uonD: '开启后给整段文字加渐变下划线。',
+      t_ustart: '下划线开始颜色', t_ustartD: '下划线左端颜色；与结束颜色相同即为纯色下划线。',
+      t_uend: '下划线结束颜色', t_uendD: '下划线右端颜色；多行文字每一行单独绘制一条。',
+      t_mqon: '文字自动滑动', t_mqonD: '开启后文字按所选方向自动循环滑动。',
+      t_mqdir: '滑动方向', t_mqdirD: '左滑 / 右滑 / 上滑 / 下滑，共四档。',
+      t_mqdur: '滑动一轮时长', t_mqdurD: '文字完整滑完一轮所用秒数；数值越小滑得越快。',
+      t_mqgap: '两段间距', t_mqgapD: '相邻两段重复文字之间的留白距离，范围 0~400 px。',
+      t_w: '宽度', t_wD: '控件逻辑宽度。', t_h: '高度', t_hD: '控件逻辑高度。',
+      t_bg: '背景颜色', t_bgD: '默认无底色；选色后出现背景块。',
+      t_radius: '背景圆角', t_radiusD: '0 为直角，数值越大越圆，范围 0~400 px。',
+      t_clip: '溢出隐藏', t_clipD: '文字超出宽高时裁掉；关闭则允许溢出显示。自动滑动开启时视口强制裁剪。',
+      t_link: '超链接', t_linkD: '开启后整段文字点击跳转；只支持整段统一链接，不支持局部文字。',
+      t_url: '网址', t_urlD: '目标地址，需以 http:// 或 https:// 开头；留空或无前缀时不生成链接。',
+      on: '开启', off: '关闭', center: '居中', transparent: '透明',
+      flowH: '左右流动', left: '左滑',
+      pvSecT: '效果预览 · 一屏看完所有功能', pvSecP: '三个方框分别对应配色流动、自动滑动、字体排版与交互，控件能力全部覆盖在下面。',
+      pv1Sample: '流光渐变文字', pv1Cap: '双色渐变 · 动态往复 · 渐变下划线', pv1T: '渐变配色与流动', pv1P: '起止两色独立选取，方向档位可调；开启后渐变在文字上往复流动，下划线同样支持起止双色。',
+      pv1Tag1: '双色渐变', pv1Tag2: '动态流动', pv1Tag3: '下划线双色',
+      pv2Sample: '自动滑动的长文字一段', pv2Cap: '四向无缝循环 · 时长间距可调', pv2T: '四向自动滑动', pv2P: '左滑、右滑、上滑、下滑四个方向无缝衔接，一轮时长 1~30 秒，两段重复文字的间距 0~400 px。',
+      pv2Tag1: '左 / 右 / 上 / 下', pv2Tag2: '1~30 秒', pv2Tag3: '间距 0~400',
+      pv3Sample1: '快乐体', pv3Sample2: '竹石体', pv3Sample3: '手书体', pv3Cap: '12 款字体 · 对齐排版 · 点击回调', pv3T: '字体排版与交互', pv3P: '12 款官方字体可选，水平垂直对齐自由排版；整段可挂超链接，点击回调当前文字与 X、Y 坐标。',
+      pv3Tag1: '12 款字体', pv3Tag2: '对齐排版', pv3Tag3: '链接回调',
+      labT: '渐变方向 · 档位与角度换算', labP: '面板滑杆使用 1~100 的归一化档位，底层对应 CSS linear-gradient 的角度制（0°~360° 整圆）。控件把档位映射到 90°（横向）到 180°（竖向）这一常用区间。拖动滑杆实时查看换算结果。',
+      formulaT: '换算公式', f1: '档位 1 → 90°　横向（左 → 右）', f2: '档位 50 → 135°　斜向（左上 → 右下）', f3: '档位 100 → 180°　竖向（上 → 下）',
+      cssAngle: 'CSS 角度', level: '滑杆档位（1~100）',
+      demoT: '动效预览', demoP: '左侧为动态渐变在文字上往复流动；右侧为四向无缝跑马灯（示例为左滑）。',
+      demo1Text: '动态渐变<br>颜色在流动', demo1Cap: '渐变流动 · 左右方向 · 4 秒一轮',
+      demo2Text: '自动滑动的长文字一段', demo2Cap: '文字滑动 · 左滑方向 · 8 秒一轮',
+      fontT: '12 款官方字体清单', fontP: '除默认字体外，以下字体均由控件内置下拉选择，首次选用时下载字体文件，之后走缓存。',
+      evT: '被点击 · 回调参数', evP: '文字被点击时抛出一个事件，携带以下三个参数，可在积木逻辑中直接取用。',
+      ev1T: '当前文字', ev1P: '类型：字符串。点击瞬间控件内显示的完整文案。',
+      ev2T: 'X 坐标', ev2P: '类型：数字。相对控件逻辑宽度的横坐标，越界自动夹取到 0 ~ 宽度。',
+      ev3T: 'Y 坐标', ev3P: '类型：数字。相对控件逻辑高度的纵坐标，越界自动夹取到 0 ~ 高度。',
+      footS1: '让文字，不止于文字', footL1: '渐变是底色，流动是节奏，滑动是方向。', footL2: '每一行都可以有自己的颜色，也有自己的速度。', footL3: '配色、动效、排版、交互，一个控件全部就位。',
+      dlBtn: '下载',
+      pvSecT: '互动预览 · 像属性面板一样实时调节',
+      pvSecP: '三组面板覆盖字体排版、渐变配色、滑动与链接，拖动、选择、开关都会即时反映在预览区。',
+      pvAT: '文字排版', pvBT: '渐变与下划线', pvCT: '滑动与链接',
+      pvSample: '渐变文本', fontDefault: '默认字体', alignL: '居左', alignR: '居右', flowV: '上下流动',
+      pvUC: '下划线颜色',
+      dirRight: '右滑', dirUp: '上滑', dirDown: '下滑',
+      dlSub: 'JSX 控件源码 · 同目录下载', dlT: '本次更新', dlName: '渐变文本控件v47',
+      dl1: '新增动态渐变左右 / 上下流向，时长 1~20 秒可调',
+      dl2: '字体库扩充至 12 款官方字体，首次选用后走本地缓存',
+      dl3: '四向无缝跑马灯，两段间距 0~400 px 独立可调',
+      dl4: '渐变下划线起止双色独立设置，多行逐行绘制',
+      dl5: '点击回调携带当前文字与 X、Y 坐标',
+      dlBug: '修复已知bug',
+      typeText: '多行文本', typeSelect: '下拉选择', typeStepper: '数字步进', typeSwitch: '开关',
+      typeColor: '取色器', typeNumber: '数字', typeInput: '文本输入', typeSlider: '滑杆',
+      defCopy: '渐变文本', defH: '1（横向）', defDur4: '4 秒', defDur8: '8 秒',
+      p1: '1 · 90° 横向', p2: '25 · 112°', p3: '50 · 135°', p4: '75 · 157°', p5: '100 · 180° 竖向',
+      cUp: '上', cRight: '右', cDown: '下', cLeft: '左',
+      fn1: '默认字体（系统栈）', fd1: '跟随设备原生字体，安卓、苹果各走系统字重，免下载、零加载，是最稳妥的默认选择。',
+      fn2: '站酷快乐体', fd2: '圆润活泼的快乐手写字形，笔画饱满有笑意，适合标题、活动页与少儿向内容。',
+      fn3: '站酷文艺体', fd3: '细长秀气的文艺风格，行距舒展，适合抒情文案、短句与杂志感排版。',
+      fn4: '站酷酷黑体', fd4: '粗黑稳重、辨识度高，适合强调重点与大标题，远距离看也清晰。',
+      fn5: '站酷小微 logo', fd5: '带标识感的小徽标字形，造型紧凑，适合短词点缀与小标签。',
+      fn6: '站酷庆科黄油体', fd6: '敦厚圆润的黄油质感，亲和可爱，适合休闲、美食与萌系场景。',
+      fn7: '锐字真言体', fd7: '刚劲有棱角的力量字形，适合口号、宣言与强态度标题。',
+      fn8: '杨任东竹石体', fd8: '清瘦有风骨的楷意书法，适合国风、人文与安静气质的内容。',
+      fn9: '包图小白体', fd9: '干净简洁的小白字形，百搭不挑场景，适合正文与小字说明。',
+      fn10: '沐瑶随心手写体', fd10: '自然随性的日常手写笔迹，适合日记、便签与温情向排版。',
+      fn11: '手书体', fd11: '毛笔手书风格，笔锋明显，适合国风标题、落款与印章感点缀。',
+      fn12: '可爱的可爱', fd12: '圆萌卡通字形，笔画软乎乎，适合贴纸、儿童与萌系界面。',
+      dlSecT: '下载与更新', dlSecP: '最新版本控件源码与本次更新说明。',
+      dark: '深色', light: '浅色'
+    },
+    en: {
+      badge: 'COCO CUSTOM WIDGET · GRADIENT TEXT WIDGET',
+      title1: 'Gradient Text Widget', title2: 'Living Flowing Typography',
+      sub: 'From two-color gradients to dynamic flow, from four-direction marquee to gradient underline — one widget covers text color, motion, layout and click callbacks. All colors follow your chosen start/end colors; ready to use, every parameter adjustable in the panel.',
+      chip1Label: 'Properties', chip1TipB: '30 Panel Parameters', chip1TipP: 'Copy, font, colors, underline, auto-scroll, dynamic gradient, container layout and link events — all tuned in the right panel, no code needed.',
+      chip2Label: 'Built-in Fonts', chip2TipB: '12 Built-in Fonts', chip2TipP: 'System stack plus 11 official fonts such as KuaiLe, WenYi, KuHei, HuangYou, ZhenYan and handwriting styles; downloaded once on first use, then cached locally.',
+      chip3Label: 'Scroll Directions', chip3TipB: 'Four Seamless Loops', chip3TipP: 'Left, right, up, down seamless loops; two repeated copies join seamlessly; cycle 1~30s, gap 0~400px adjustable.',
+      chip4Label: 'Flow Directions', chip4TipB: 'Horizontal / Vertical', chip4TipP: 'Dynamic gradient flows back and forth horizontally or vertically; cycle 1~20s, colors follow the chosen start/end colors.',
+      chip5Label: 'Underline Colors', chip5TipB: 'Dual-Color Underline', chip5TipP: 'Independent start/end underline colors, default both blue; every text row draws its own gradient line, no last-row miss.',
+      sec1T: 'Core Highlights', sec1P: 'Six capability modules forming a complete gradient-text expression kit.',
+      hl1T: 'Two-Color Gradient', hl1P: 'Pick independent start/end colors; horizontal, diagonal and vertical directions; colors also drive the dynamic gradient and text base.',
+      hl2T: 'Animated Gradient Flow', hl2P: 'Gradient slowly flows back and forth on the text; horizontal or vertical; cycle 1~20s adjustable.',
+      hl3T: 'Four-Direction Marquee', hl3P: 'Left/right/up/down seamless loop; cycle 1~30s; gap between repeated copies adjustable.',
+      hl4T: 'Gradient Underline', hl4P: 'Independent start/end underline colors, default blue; each row draws its own gradient line.',
+      hl5T: 'Font Matrix', hl5P: 'Default font plus 12 official Zanku/Ruizi fonts; downloaded once on first use, then cached.',
+      hl6T: 'Interaction Callback', hl6P: 'Whole text can carry one link; click emits current text, X and Y coordinates for your logic.',
+      sec2T: 'Full Spec · Every Property', sec2P: 'Six groups covering copy, colors, underline, scroll, container and link events.',
+      grp1: 'Basic Text', grp2: 'Gradient Colors', grp3: 'Gradient Underline', grp4: 'Auto Scroll', grp5: 'Container & Layout', grp6: 'Link & Event',
+      thProp: 'Property', thType: 'Type', thDef: 'Default', thDesc: 'Description',
+      t_content: 'Copy', t_contentD: 'Text to display; Chinese, English and digits supported, line breaks allowed.',
+      t_font: 'Font', t_fontD: '12 built-in official fonts: KuaiLe, WenYi, KuHei, XiaoWei Logo, HuangYou, ZhenYan, Zhushi, Xiaobai, handwriting, Shoushu, KeAi.',
+      t_size: 'Font Size', t_sizeD: 'Unit pixel; positive value up to 600px; stepper changes ±1 per click.',
+      t_bold: 'Bold', t_boldD: 'Bold weight; off uses regular weight.', t_italic: 'Italic', t_italicD: 'Slanted text; browsers may synthesize oblique when no italic glyph exists.',
+      t_alignH: 'Align H', t_alignHD: 'Left / Center / Right.', t_alignV: 'Align V', t_alignVD: 'Top / Center / Bottom.',
+      t_opacity: 'Opacity', t_opacityD: '0~100; 100 fully opaque, 0 fully transparent.',
+      t_start: 'Gradient Start', t_startD: 'Start color (left / top); also used by the dynamic gradient.',
+      t_end: 'Gradient End', t_endD: 'End color (right / bottom); also used by the dynamic gradient.',
+      t_angle: 'Direction', t_angleD: 'Normalized level mapped to CSS angle 90°~180°; see the angle lab below.',
+      t_anim: 'Animated Gradient', t_animD: 'On: gradient flows slowly on the text, using the start/end colors.',
+      t_mdir: 'Flow Direction', t_mdirD: 'Horizontal or vertical; inactive when animated gradient is off.',
+      t_mdur: 'Flow Duration', t_mdurD: 'Seconds per full cycle; smaller value flows faster.',
+      t_uon: 'Underline', t_uonD: 'On: adds a gradient underline to the whole text.',
+      t_ustart: 'Underline Start', t_ustartD: 'Left underline color; same as end gives a solid underline.',
+      t_uend: 'Underline End', t_uendD: 'Right underline color; each row draws its own line.',
+      t_mqon: 'Auto Scroll', t_mqonD: 'On: text loops automatically in the chosen direction.',
+      t_mqdir: 'Scroll Direction', t_mqdirD: 'Left / Right / Up / Down, four options.',
+      t_mqdur: 'Cycle Duration', t_mqdurD: 'Seconds per full scroll; smaller value moves faster.',
+      t_mqgap: 'Copy Gap', t_mqgapD: 'Gap between repeated copies, range 0~400px.',
+      t_w: 'Width', t_wD: 'Logical widget width.', t_h: 'Height', t_hD: 'Logical widget height.',
+      t_bg: 'Background', t_bgD: 'Transparent by default; a color adds a background block.',
+      t_radius: 'Corner Radius', t_radiusD: '0 is square; larger rounds more, range 0~400px.',
+      t_clip: 'Clip Overflow', t_clipD: 'On: crop text outside the box; off allows overflow. Scroll mode forces clipping.',
+      t_link: 'Hyperlink', t_linkD: 'On: whole text links to a URL; one unified link only, no partial links.',
+      t_url: 'URL', t_urlD: 'Target address, must start with http:// or https://; empty or missing prefix disables the link.',
+      on: 'On', off: 'Off', center: 'Center', transparent: 'Transparent',
+      flowH: 'Horizontal', left: 'Left',
+      pvSecT: 'Live Preview · All Functions at a Glance', pvSecP: 'Three boxes cover color flow, auto scroll, fonts/layout and interaction — every widget capability below.',
+      pv1Sample: 'Flowing Gradient', pv1Cap: 'Two-color gradient · loop flow · dual-color underline', pv1T: 'Gradient & Flow', pv1P: 'Independent start/end colors with adjustable direction; the gradient loops on text, and the underline also supports dual colors.',
+      pv1Tag1: 'Dual Gradient', pv1Tag2: 'Dynamic Flow', pv1Tag3: 'Dual Underline',
+      pv2Sample: 'A long auto-scrolling line of text', pv2Cap: 'Seamless four-direction loop · timing & gap adjustable', pv2T: 'Auto Scroll', pv2P: 'Left/right/up/down seamless loop; cycle 1~30s, copy gap 0~400px.',
+      pv2Tag1: 'L / R / U / D', pv2Tag2: '1~30s', pv2Tag3: 'Gap 0~400',
+      pv3Sample1: 'KuaiLe', pv3Sample2: 'Zhushi', pv3Sample3: 'Shoushu', pv3Cap: '12 fonts · aligned layout · click callback', pv3T: 'Fonts, Layout & Interaction', pv3P: '12 official fonts, free horizontal/vertical alignment; whole text can link, and click emits text plus X/Y coordinates.',
+      pv3Tag1: '12 Fonts', pv3Tag2: 'Alignment', pv3Tag3: 'Link Callback',
+      labT: 'Gradient Direction · Level & Angle', labP: 'The slider uses normalized levels 1~100 mapped to CSS linear-gradient angles (0°~360°). The widget maps levels to the common 90° (horizontal) to 180° (vertical) range. Drag the slider to see it live.',
+      formulaT: 'Formula', f1: 'Level 1 → 90°　Horizontal (L → R)', f2: 'Level 50 → 135°　Diagonal (TL → BR)', f3: 'Level 100 → 180°　Vertical (T → B)',
+      cssAngle: 'CSS Angle', level: 'Slider level (1~100)',
+      demoT: 'Motion Preview', demoP: 'Left: dynamic gradient flowing on text; right: four-direction seamless marquee (left scroll shown).',
+      demo1Text: 'Animated Gradient<br>Color in Motion', demo1Cap: 'Gradient flow · horizontal · 4s cycle',
+      demo2Text: 'A long auto-scrolling line of text', demo2Cap: 'Text scroll · left · 8s cycle',
+      fontT: '12 Official Fonts', fontP: 'Besides the default font, all below are built into the widget dropdown; downloaded once on first use, then cached.',
+      evT: 'On Click · Callback Params', evP: 'Clicking the text emits an event carrying these three parameters, ready to use in block logic.',
+      ev1T: 'Current Text', ev1P: 'Type: string. The full copy shown in the widget at click moment.',
+      ev2T: 'X Coordinate', ev2P: 'Type: number. Horizontal position relative to logical width, clamped 0~width.',
+      ev3T: 'Y Coordinate', ev3P: 'Type: number. Vertical position relative to logical height, clamped 0~height.',
+      footS1: 'Text, Beyond Text', footL1: 'Gradient is the base, flow is the rhythm, scroll is the direction.', footL2: 'Every row can have its own color and its own speed.', footL3: 'Colors, motion, layout, interaction — one widget covers it all.',
+      dlBtn: 'Download',
+      pvSecT: 'Interactive Playground · Tune It Like the Property Panel',
+      pvSecP: 'Three panels cover typography, gradient colors, scroll and link. Drag, select and toggle to see changes live.',
+      pvAT: 'Typography', pvBT: 'Gradient & Underline', pvCT: 'Scroll & Link',
+      pvSample: 'Gradient Text', fontDefault: 'Default', alignL: 'Left', alignR: 'Right', flowV: 'Vertical',
+      pvUC: 'Underline Colors',
+      dirRight: 'Right', dirUp: 'Up', dirDown: 'Down',
+      dlSub: 'JSX widget source · same-folder download', dlT: "What's New", dlName: 'Gradient Text Widget v47',
+      dl1: 'Animated gradient flows horizontal / vertical, cycle 1~20s adjustable',
+      dl2: 'Font library expanded to 12 official fonts, cached locally after first use',
+      dl3: 'Four-direction seamless marquee, copy gap 0~400px independent',
+      dl4: 'Independent start/end underline colors, drawn per text row',
+      dl5: 'Click callback carries current text plus X/Y coordinates',
+      dlBug: 'Known bugs fixed',
+      typeText: 'Multi-line', typeSelect: 'Select', typeStepper: 'Stepper', typeSwitch: 'Switch',
+      typeColor: 'Color', typeNumber: 'Number', typeInput: 'Text', typeSlider: 'Slider',
+      defCopy: 'Gradient Text', defH: '1 (horizontal)', defDur4: '4s', defDur8: '8s',
+      p1: '1 · 90° Horizontal', p2: '25 · 112°', p3: '50 · 135°', p4: '75 · 157°', p5: '100 · 180° Vertical',
+      cUp: 'Up', cRight: 'Right', cDown: 'Down', cLeft: 'Left',
+      fn1: 'Default (System Stack)', fd1: 'Follows the device native font; no download, zero load, the safest default.',
+      fn2: 'Zanku Happy', fd2: 'Round lively handwriting with cheerful strokes; titles, events and kids content.',
+      fn3: 'Zanku Literary', fd3: 'Slender elegant style with relaxed line height; lyrical copy and magazine layout.',
+      fn4: 'Zanku Cool Hei', fd4: 'Bold and steady, high legibility; emphasis and big titles read clearly at distance.',
+      fn5: 'Zanku XiaoWei Logo', fd5: 'Compact badge-like glyph for short tags and small labels.',
+      fn6: 'Zanku HuangYou', fd6: 'Thick rounded butter texture, friendly and cute; casual, food and cute scenarios.',
+      fn7: 'Ruizi ZhenYan', fd7: 'Sharp angular powerful glyph; slogans, statements and strong-attitude titles.',
+      fn8: 'Yang Rendong Zhushi', fd8: 'Slim calligraphic elegance; Chinese style, humanities and a quiet tone.',
+      fn9: 'Baotu Xiaobai', fd9: 'Clean simple neutral glyph, versatile for body text and small notes.',
+      fn10: 'Muyao Handwriting', fd10: 'Natural casual daily handwriting; diary, notes and warm layouts.',
+      fn11: 'Shoushu', fd11: 'Brush handwriting with visible strokes; Chinese titles, seals and accents.',
+      fn12: 'KeAi', fd12: 'Round cute cartoon glyph; stickers, children and playful UI.',
+      dlSecT: 'Download & Release', dlSecP: 'Latest widget source code and release notes.',
+      dark: 'Dark', light: 'Light'
+    }
+  };
+
+  var lang = 'zh';
+  var themeBtn = document.getElementById('themeBtn');
+  var themeIco = document.getElementById('themeIco');
+  var themeLabel = document.getElementById('themeLabel');
+  var langBtn = document.getElementById('langBtn');
+  var langLabel = document.getElementById('langLabel');
+
+  function applyLang() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (I18N[lang][key] !== undefined) el.innerHTML = I18N[lang][key];
+    });
+  }
+  function syncLangBtn() { langLabel.textContent = lang === 'zh' ? 'EN' : '中'; }
+  themeBtn.addEventListener('click', function () {
+    document.body.classList.toggle('light');
+    var light = document.body.classList.contains('light');
+    themeIco.textContent = light ? '☀️' : '🌙';
+    themeLabel.textContent = I18N[lang][light ? 'light' : 'dark'];
+  });
+  langBtn.addEventListener('click', function () {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    applyLang(); syncLangBtn();
+    if (typeof render === 'function') render();
+    var light = document.body.classList.contains('light');
+    themeLabel.textContent = I18N[lang][light ? 'light' : 'dark'];
+  });
+
+  var range = document.getElementById('angleRange');
+  var degVal = document.getElementById('degVal');
+  var levelVal = document.getElementById('levelVal');
+  var needle = document.getElementById('needle');
+  var desc = document.getElementById('compassDesc');
+
+  function degOf(v) { return 90 + (v - 1) / 99 * 90; }
+  function descOf(v, deg) {
+    if (v <= 1) return deg + '° · ' + (lang === 'zh' ? '横向渐变，从左到右' : 'horizontal, left to right');
+    if (v >= 100) return deg + '° · ' + (lang === 'zh' ? '竖向渐变，从上到下' : 'vertical, top to bottom');
+    if (v < 50) return deg + '° · ' + (lang === 'zh' ? '偏横向的斜向渐变' : 'near-horizontal diagonal');
+    if (v > 50) return deg + '° · ' + (lang === 'zh' ? '偏竖向的斜向渐变' : 'near-vertical diagonal');
+    return deg + '° · ' + (lang === 'zh' ? '左上向右下的斜向渐变' : 'diagonal, top-left to bottom-right');
+  }
+
+  function render() {
+    var v = Number(range.value);
+    var deg = Math.round(degOf(v));
+    degVal.textContent = deg + '°';
+    levelVal.textContent = v;
+    needle.style.transform = 'rotate(' + deg + 'deg)';
+    desc.textContent = descOf(v, deg);
+  }
+  range.addEventListener('input', render);
+  document.querySelectorAll('.presets button').forEach(function (btn) {
+    btn.addEventListener('click', function () { range.value = btn.dataset.v; render(); });
+  });
+  render();
+
+  var P = {
+    font: '', size: 40, bold: true, italic: false, align: 'center', opacity: 100,
+    c1: '#00C2FF', c2: '#FF2E93', angle: 50, anim: false, flow: 'h',
+    under: false, uc1: '#00C2FF', uc2: '#00C2FF',
+    mq: false, mqDir: 'left', mqDur: 8, mqGap: 40, link: false
+  };
+  function $(id) { return document.getElementById(id); }
+  function fontStack(f) {
+    return f ? "'" + f + "','PingFang SC','Microsoft YaHei',Arial,sans-serif"
+      : "'PingFang SC','Microsoft YaHei',Arial,sans-serif";
+  }
+
+  function renderA() {
+    var el = $('pvTextA');
+    el.style.fontFamily = fontStack(P.font);
+    el.style.fontSize = P.size + 'px';
+    el.style.fontWeight = P.bold ? '800' : '400';
+    el.style.fontStyle = P.italic ? 'italic' : 'normal';
+    el.style.textAlign = P.align;
+    el.style.opacity = P.opacity / 100;
+  }
+
+  function renderB() {
+    var deg = Math.round(90 + (P.angle - 1) / 99 * 90);
+    var inner = $('pvTextBInner'), wrap = $('pvTextB');
+    inner.style.backgroundImage = 'linear-gradient(' + deg + 'deg,' + P.c1 + ',' + P.c2 + ')';
+    inner.style.backgroundSize = P.anim ? '200% 200%' : '100% 100%';
+    inner.style.animation = P.anim ? 'gradFlow 4s ease-in-out infinite alternate' : 'none';
+    inner.style.webkitBackgroundClip = 'text'; inner.style.backgroundClip = 'text';
+    inner.style.color = 'transparent'; inner.style.webkitTextFillColor = 'transparent';
+    inner.style.fontWeight = '800'; inner.style.fontSize = '30px';
+    if (P.under) {
+      wrap.style.backgroundImage = 'linear-gradient(90deg,' + P.uc1 + ',' + P.uc2 + ')';
+      wrap.style.backgroundRepeat = 'repeat-x'; wrap.style.backgroundPosition = '0 100%';
+      wrap.style.backgroundSize = '100% 4px'; wrap.style.paddingBottom = '4px';
+    } else { wrap.style.backgroundImage = 'none'; wrap.style.paddingBottom = '0'; }
+  }
+
+  function renderC() {
+    var marquee = $('pvMarquee'), track = $('pvTrack'), staticEl = $('pvStaticC');
+    var spans = track.querySelectorAll('span');
+    if (!P.mq) {
+      marquee.style.display = 'none'; staticEl.style.display = '';
+      staticEl.style.textDecoration = P.link ? 'underline wavy var(--cyan)' : 'none';
+      return;
+    }
+    marquee.style.display = ''; staticEl.style.display = 'none';
+    var vertical = P.mqDir === 'up' || P.mqDir === 'down';
+    marquee.classList.toggle('v', vertical);
+    var animName = vertical ? 'mqY' : 'mqX';
+    var reverse = P.mqDir === 'right' || P.mqDir === 'down';
+    track.style.animation = animName + ' ' + P.mqDur + 's linear infinite' + (reverse ? ' reverse' : '');
+    spans.forEach(function (s) {
+      s.style.paddingRight = vertical ? '0' : P.mqGap + 'px';
+      s.style.paddingBottom = vertical ? P.mqGap + 'px' : '0';
+      s.style.textDecoration = P.link ? 'underline wavy var(--cyan)' : 'none';
+    });
+  }
+
+  function bindSwitch(id, key, fn) {
+    $(id).addEventListener('click', function () {
+      $(id).classList.toggle('on');
+      P[key] = $(id).classList.contains('on');
+      fn();
+    });
+  }
+  function bindRange(id, out, key, fn) {
+    $(id).addEventListener('input', function (e) {
+      P[key] = Number(e.target.value);
+      $(out).textContent = e.target.value;
+      fn();
+    });
+  }
+
+  $('pvFont').addEventListener('change', function (e) { P.font = e.target.value; renderA(); });
+  bindRange('pvSize', 'pvSizeOut', 'size', renderA);
+  bindSwitch('pvBold', 'bold', renderA);
+  bindSwitch('pvItalic', 'italic', renderA);
+  $('pvAlignH').addEventListener('change', function (e) { P.align = e.target.value; renderA(); });
+  bindRange('pvOpacity', 'pvOpacityOut', 'opacity', renderA);
+
+  $('pvC1').addEventListener('input', function (e) { P.c1 = e.target.value; renderB(); });
+  $('pvC2').addEventListener('input', function (e) { P.c2 = e.target.value; renderB(); });
+  bindRange('pvAngle', 'pvAngleOut', 'angle', renderB);
+  bindSwitch('pvAnim', 'anim', renderB);
+  $('pvFlow').addEventListener('change', function (e) { P.flow = e.target.value; renderB(); });
+  bindSwitch('pvUnder', 'under', renderB);
+  $('pvUC1').addEventListener('input', function (e) { P.uc1 = e.target.value; renderB(); });
+  $('pvUC2').addEventListener('input', function (e) { P.uc2 = e.target.value; renderB(); });
+
+  bindSwitch('pvMq', 'mq', renderC);
+  $('pvMqDir').addEventListener('change', function (e) { P.mqDir = e.target.value; renderC(); });
+  bindRange('pvMqDur', 'pvMqDurOut', 'mqDur', renderC);
+  bindRange('pvMqGap', 'pvMqGapOut', 'mqGap', renderC);
+  bindSwitch('pvLink', 'link', renderC);
+
+  renderA(); renderB(); renderC();
+</script>
+</body>
+</html>
