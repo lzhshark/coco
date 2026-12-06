@@ -334,6 +334,7 @@
     display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: stretch;
     border: 1px solid var(--line); border-radius: 26px; background: var(--card); padding: 30px;
   }
+  .dl-cards { display: flex; flex-direction: column; gap: 20px; }
   .dl-card {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     border: 1px dashed rgba(0,194,255,.35); border-radius: 20px; background: var(--box-bg);
@@ -487,7 +488,7 @@
       <table>
         <thead><tr><th style="width:180px" data-i18n="thProp">属性</th><th style="width:120px" data-i18n="thType">类型</th><th style="width:160px" data-i18n="thDef">默认值</th><th data-i18n="thDesc">说明</th></tr></thead>
         <tbody>
-          <tr><td class="name" data-i18n="t_w">宽度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def">240 px</td><td class="desc" data-i18n="t_wD">控件逻辑宽度。</td></tr>
+          <tr><td class="name" data-i18n="t_w">宽度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def" data-i18n="defW">240 px（英文版 360）</td><td class="desc" data-i18n="t_wD">控件逻辑宽度。</td></tr>
           <tr><td class="name" data-i18n="t_h">高度</td><td><span class="type" data-i18n="typeNumber">数字</span></td><td class="def">60 px</td><td class="desc" data-i18n="t_hD">控件逻辑高度。</td></tr>
           <tr><td class="name" data-i18n="t_bg">背景颜色</td><td><span class="type" data-i18n="typeColor">取色器</span></td><td class="def" data-i18n="transparent">透明</td><td class="desc" data-i18n="t_bgD">默认无底色；选色后出现背景块。</td></tr>
           <tr><td class="name" data-i18n="t_radius">背景圆角</td><td><span class="type" data-i18n="typeStepper">数字步进</span></td><td class="def">0 px</td><td class="desc" data-i18n="t_radiusD">0 为直角，数值越大越圆，范围 0~400 px。</td></tr>
@@ -518,7 +519,7 @@
       <div class="lab-panel reveal">
         <h3 data-i18n="formulaT">换算公式</h3>
         <div class="formula">
-          角度(deg) = <em>90</em> + (档位 − 1) / 99 × <em>90</em><br>
+          <span data-i18n="fEquation">角度(deg) = <em>90</em> + (档位 − 1) / 99 × <em>90</em></span><br>
           <span data-i18n="f1">档位 1 → 90°　横向（左 → 右）</span><br>
           <span data-i18n="f2">档位 50 → 135°　斜向（左上 → 右下）</span><br>
           <span data-i18n="f3">档位 100 → 180°　竖向（上 → 下）</span>
@@ -636,17 +637,17 @@
           <div class="ctl"><label data-i18n="t_font">字体</label>
             <select id="pvFont">
               <option value="" data-i18n="fontDefault">默认字体</option>
-              <option value="zhanKuKuaiLeTi">站酷快乐体</option>
-              <option value="zhanKuWenYiTi">站酷文艺体</option>
-              <option value="zhanKuKuHeiTi">站酷酷黑体</option>
-              <option value="zhanKuXiaoWeiLogo">站酷小微 logo</option>
-              <option value="zhanKuHuangYouTi">站酷庆科黄油体</option>
-              <option value="ruiZiZhenYanTi">锐字真言体</option>
-              <option value="yangRenDongZhuShiTi">杨任东竹石体</option>
-              <option value="baoTuXiaoBaiTi">包图小白体</option>
-              <option value="muYaoSuiXinShouXieTi">沐瑶随心手写体</option>
-              <option value="shouShuTi">手书体</option>
-              <option value="keAiDeKeAi">可爱的可爱</option>
+              <option value="zhanKuKuaiLeTi" data-i18n="fn2">站酷快乐体</option>
+              <option value="zhanKuWenYiTi" data-i18n="fn3">站酷文艺体</option>
+              <option value="zhanKuKuHeiTi" data-i18n="fn4">站酷酷黑体</option>
+              <option value="zhanKuXiaoWeiLogo" data-i18n="fn5">站酷小微 logo</option>
+              <option value="zhanKuHuangYouTi" data-i18n="fn6">站酷庆科黄油体</option>
+              <option value="ruiZiZhenYanTi" data-i18n="fn7">锐字真言体</option>
+              <option value="yangRenDongZhuShiTi" data-i18n="fn8">杨任东竹石体</option>
+              <option value="baoTuXiaoBaiTi" data-i18n="fn9">包图小白体</option>
+              <option value="muYaoSuiXinShouXieTi" data-i18n="fn10">沐瑶随心手写体</option>
+              <option value="shouShuTi" data-i18n="fn11">手书体</option>
+              <option value="keAiDeKeAi" data-i18n="fn12">可爱的可爱</option>
             </select>
           </div>
           <div class="ctl"><label data-i18n="t_size">字号</label>
@@ -730,18 +731,25 @@
       <p data-i18n="dlSecP">最新版本控件源码与本次更新说明。</p>
     </div>
     <div class="dl-module reveal">
-      <a class="dl-card" href="渐变文本控件v47.jsx" download>
-        <div class="dl-icon">⬇</div>
-        <b data-i18n="dlName">渐变文本控件v47</b>
-        <span data-i18n="dlSub">JSX 控件源码 · 同目录下载</span>
-      </a>
+      <div class="dl-cards">
+        <a class="dl-card" href="渐变文本控件v49.jsx" download>
+          <div class="dl-icon">⬇</div>
+          <b data-i18n="dlNameCN">渐变文本控件v49</b>
+          <span data-i18n="dlSubCN">JSX 控件源码 · 中文版</span>
+        </a>
+        <a class="dl-card" href="渐变文本控件v49EN.jsx" download>
+          <div class="dl-icon">⬇</div>
+          <b data-i18n="dlNameEN">Gradient Text Widget v49 EN</b>
+          <span data-i18n="dlSubEN">JSX widget source · English version</span>
+        </a>
+      </div>
       <div class="dl-notes">
         <h3 data-i18n="dlT">本次更新</h3>
         <ul>
-          <li data-i18n="dl1">新增动态渐变左右 / 上下流向，时长 1~20 秒可调</li>
-          <li data-i18n="dl2">字体库扩充至 12 款官方字体，首次选用后走本地缓存</li>
-          <li data-i18n="dl3">四向无缝跑马灯，两段间距 0~400 px 独立可调</li>
-          <li data-i18n="dl4">渐变下划线起止双色独立设置，多行逐行绘制</li>
+          <li data-i18n="dl1">修复动态渐变上下流动：纵向流向时渐变底图改为 180°，上下往复可见</li>
+          <li data-i18n="dl2">提供中文版与英文版两份控件源码，同目录下载</li>
+          <li data-i18n="dl3">字体库 12 款官方字体，首次选用后走本地缓存</li>
+          <li data-i18n="dl4">四向无缝跑马灯，两段间距 0~400 px 独立可调</li>
           <li data-i18n="dl5">点击回调携带当前文字与 X、Y 坐标</li>
           <li class="bug" data-i18n="dlBug">修复已知bug</li>
         </ul>
@@ -756,7 +764,7 @@
       <span data-i18n="footL2">每一行都可以有自己的颜色，也有自己的速度。</span>
       <span data-i18n="footL3">配色、动效、排版、交互，一个控件全部就位。</span>
     </div>
-    <div class="foot-line reveal d2">GRADIENT TEXT WIDGET · V47 · COCO CUSTOM WIDGET</div>
+    <div class="foot-line reveal d2">GRADIENT TEXT WIDGET · V49 · COCO CUSTOM WIDGET</div>
   </footer>
 </main>
 
@@ -823,7 +831,7 @@
       pv3Sample1: '快乐体', pv3Sample2: '竹石体', pv3Sample3: '手书体', pv3Cap: '12 款字体 · 对齐排版 · 点击回调', pv3T: '字体排版与交互', pv3P: '12 款官方字体可选，水平垂直对齐自由排版；整段可挂超链接，点击回调当前文字与 X、Y 坐标。',
       pv3Tag1: '12 款字体', pv3Tag2: '对齐排版', pv3Tag3: '链接回调',
       labT: '渐变方向 · 档位与角度换算', labP: '面板滑杆使用 1~100 的归一化档位，底层对应 CSS linear-gradient 的角度制（0°~360° 整圆）。控件把档位映射到 90°（横向）到 180°（竖向）这一常用区间。拖动滑杆实时查看换算结果。',
-      formulaT: '换算公式', f1: '档位 1 → 90°　横向（左 → 右）', f2: '档位 50 → 135°　斜向（左上 → 右下）', f3: '档位 100 → 180°　竖向（上 → 下）',
+      formulaT: '换算公式', fEquation: '角度(deg) = <em>90</em> + (档位 − 1) / 99 × <em>90</em>', f1: '档位 1 → 90°　横向（左 → 右）', f2: '档位 50 → 135°　斜向（左上 → 右下）', f3: '档位 100 → 180°　竖向（上 → 下）',
       cssAngle: 'CSS 角度', level: '滑杆档位（1~100）',
       demoT: '动效预览', demoP: '左侧为动态渐变在文字上往复流动；右侧为四向无缝跑马灯（示例为左滑）。',
       demo1Text: '动态渐变<br>颜色在流动', demo1Cap: '渐变流动 · 左右方向 · 4 秒一轮',
@@ -841,16 +849,18 @@
       pvSample: '渐变文本', fontDefault: '默认字体', alignL: '居左', alignR: '居右', flowV: '上下流动',
       pvUC: '下划线颜色',
       dirRight: '右滑', dirUp: '上滑', dirDown: '下滑',
-      dlSub: 'JSX 控件源码 · 同目录下载', dlT: '本次更新', dlName: '渐变文本控件v47',
-      dl1: '新增动态渐变左右 / 上下流向，时长 1~20 秒可调',
-      dl2: '字体库扩充至 12 款官方字体，首次选用后走本地缓存',
-      dl3: '四向无缝跑马灯，两段间距 0~400 px 独立可调',
-      dl4: '渐变下划线起止双色独立设置，多行逐行绘制',
+      dlT: '本次更新',
+      dlNameCN: '渐变文本控件v49', dlSubCN: 'JSX 控件源码 · 中文版',
+      dlNameEN: 'Gradient Text Widget v49 EN', dlSubEN: 'JSX widget source · English version',
+      dl1: '修复动态渐变上下流动：纵向流向时渐变底图改为 180°，上下往复可见',
+      dl2: '提供中文版与英文版两份控件源码，同目录下载',
+      dl3: '字体库 12 款官方字体，首次选用后走本地缓存',
+      dl4: '四向无缝跑马灯，两段间距 0~400 px 独立可调',
       dl5: '点击回调携带当前文字与 X、Y 坐标',
       dlBug: '修复已知bug',
       typeText: '多行文本', typeSelect: '下拉选择', typeStepper: '数字步进', typeSwitch: '开关',
       typeColor: '取色器', typeNumber: '数字', typeInput: '文本输入', typeSlider: '滑杆',
-      defCopy: '渐变文本', defH: '1（横向）', defDur4: '4 秒', defDur8: '8 秒',
+      defCopy: '渐变文本', defH: '1（横向）', defDur4: '4 秒', defDur8: '8 秒', defW: '240 px（英文版 360）',
       p1: '1 · 90° 横向', p2: '25 · 112°', p3: '50 · 135°', p4: '75 · 157°', p5: '100 · 180° 竖向',
       cUp: '上', cRight: '右', cDown: '下', cLeft: '左',
       fn1: '默认字体（系统栈）', fd1: '跟随设备原生字体，安卓、苹果各走系统字重，免下载、零加载，是最稳妥的默认选择。',
@@ -922,7 +932,7 @@
       pv3Sample1: 'KuaiLe', pv3Sample2: 'Zhushi', pv3Sample3: 'Shoushu', pv3Cap: '12 fonts · aligned layout · click callback', pv3T: 'Fonts, Layout & Interaction', pv3P: '12 official fonts, free horizontal/vertical alignment; whole text can link, and click emits text plus X/Y coordinates.',
       pv3Tag1: '12 Fonts', pv3Tag2: 'Alignment', pv3Tag3: 'Link Callback',
       labT: 'Gradient Direction · Level & Angle', labP: 'The slider uses normalized levels 1~100 mapped to CSS linear-gradient angles (0°~360°). The widget maps levels to the common 90° (horizontal) to 180° (vertical) range. Drag the slider to see it live.',
-      formulaT: 'Formula', f1: 'Level 1 → 90°　Horizontal (L → R)', f2: 'Level 50 → 135°　Diagonal (TL → BR)', f3: 'Level 100 → 180°　Vertical (T → B)',
+      formulaT: 'Formula', fEquation: 'Angle(deg) = <em>90</em> + (level − 1) / 99 × <em>90</em>', f1: 'Level 1 → 90°　Horizontal (L → R)', f2: 'Level 50 → 135°　Diagonal (TL → BR)', f3: 'Level 100 → 180°　Vertical (T → B)',
       cssAngle: 'CSS Angle', level: 'Slider level (1~100)',
       demoT: 'Motion Preview', demoP: 'Left: dynamic gradient flowing on text; right: four-direction seamless marquee (left scroll shown).',
       demo1Text: 'Animated Gradient<br>Color in Motion', demo1Cap: 'Gradient flow · horizontal · 4s cycle',
@@ -940,16 +950,18 @@
       pvSample: 'Gradient Text', fontDefault: 'Default', alignL: 'Left', alignR: 'Right', flowV: 'Vertical',
       pvUC: 'Underline Colors',
       dirRight: 'Right', dirUp: 'Up', dirDown: 'Down',
-      dlSub: 'JSX widget source · same-folder download', dlT: "What's New", dlName: 'Gradient Text Widget v47',
-      dl1: 'Animated gradient flows horizontal / vertical, cycle 1~20s adjustable',
-      dl2: 'Font library expanded to 12 official fonts, cached locally after first use',
-      dl3: 'Four-direction seamless marquee, copy gap 0~400px independent',
-      dl4: 'Independent start/end underline colors, drawn per text row',
+      dlT: "What's New",
+      dlNameCN: 'Gradient Text Widget v49', dlSubCN: 'JSX widget source · Chinese version',
+      dlNameEN: 'Gradient Text Widget v49 EN', dlSubEN: 'JSX widget source · English version',
+      dl1: 'Fixed vertical animated gradient: vertical flow uses a 180° gradient, motion visible up and down',
+      dl2: 'Chinese and English widget sources provided, same-folder download',
+      dl3: '12 official fonts cached locally after first use',
+      dl4: 'Four-direction seamless marquee, copy gap 0~400px independent',
       dl5: 'Click callback carries current text plus X/Y coordinates',
       dlBug: 'Known bugs fixed',
       typeText: 'Multi-line', typeSelect: 'Select', typeStepper: 'Stepper', typeSwitch: 'Switch',
       typeColor: 'Color', typeNumber: 'Number', typeInput: 'Text', typeSlider: 'Slider',
-      defCopy: 'Gradient Text', defH: '1 (horizontal)', defDur4: '4s', defDur8: '8s',
+      defCopy: 'Gradient Text', defH: '1 (horizontal)', defDur4: '4s', defDur8: '8s', defW: '240 px (EN 360)',
       p1: '1 · 90° Horizontal', p2: '25 · 112°', p3: '50 · 135°', p4: '75 · 157°', p5: '100 · 180° Vertical',
       cUp: 'Up', cRight: 'Right', cDown: 'Down', cLeft: 'Left',
       fn1: 'Default (System Stack)', fd1: 'Follows the device native font; no download, zero load, the safest default.',
@@ -996,6 +1008,8 @@
     var light = document.body.classList.contains('light');
     themeLabel.textContent = I18N[lang][light ? 'light' : 'dark'];
   });
+
+  applyLang();
 
   var range = document.getElementById('angleRange');
   var degVal = document.getElementById('degVal');
